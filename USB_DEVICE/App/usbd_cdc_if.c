@@ -261,7 +261,7 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
 static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 6 */
-  // if buffer gets fille bytes will get dropped
+  // if buffer gets filled bytes will get dropped
   bool pushed = true;
   for (uint32_t i = 0; i < *Len && pushed; i++) {
     pushed = CBpush(&usb_rx_buffer, Buf[i]);
@@ -325,30 +325,6 @@ static int8_t CDC_TransmitCplt_FS(uint8_t *Buf, uint32_t *Len, uint8_t epnum)
 }
 
 /* USER CODE BEGIN PRIVATE_FUNCTIONS_IMPLEMENTATION */
-
-/* Called after HAL handles USB events, including IN completion and configuration. */
-void usb_tx_to_host(void) {
-  USBD_CDC_HandleTypeDef *cdc = hUsbDeviceFS.pClassData;
-  if (hUsbDeviceFS.dev_state != USBD_STATE_CONFIGURED || cdc == NULL || cdc->TxState != 0U) {
-    return;
-  }
-
-  /* An error producer can reset the ring. Keep the in-flight bytes in USB-owned storage. */
-  uint32_t primask = __get_PRIMASK();
-  __disable_irq();
-  uint32_t head = usb_tx_buffer.head;
-  uint32_t tail = usb_tx_buffer.tail;
-  uint32_t contiguous = (head >= tail ? head : usb_tx_buffer.capacity) - tail;
-  uint16_t length = (uint16_t)MIN(contiguous, CDC_DATA_FS_IN_PACKET_SIZE);
-  if (length != 0U) {
-    memcpy(UserTxBufferFS, &usb_tx_buffer.buffer[tail], length);
-    if (CDC_Transmit_FS(UserTxBufferFS, length) == USBD_OK) {
-      usb_tx_buffer.tail = (tail + length) & (usb_tx_buffer.capacity - 1U);
-    }
-  }
-  __set_PRIMASK(primask);
-}
-
 bool usb_tx_push(CircularBuffer_t* cb, const char* conf_mssg, uint16_t max_length){
     uint32_t primask = __get_PRIMASK();
     __disable_irq(); // Protect head/tail pointers from race conditions
@@ -377,6 +353,28 @@ void usb_tx_push_error(CircularBuffer_t* cb, const char* error_mssg, uint16_t ma
   __set_PRIMASK(primask);
 }
 
+/* Called after HAL handles USB events, including IN completion and configuration. */
+void usb_tx_to_host(void) {
+  USBD_CDC_HandleTypeDef *cdc = hUsbDeviceFS.pClassData;
+  if (hUsbDeviceFS.dev_state != USBD_STATE_CONFIGURED || cdc == NULL || cdc->TxState != 0U) {
+    return;
+  }
+
+  /* An error producer can reset the ring. Keep the in-flight bytes in USB-owned storage. */
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();
+  uint32_t head = usb_tx_buffer.head;
+  uint32_t tail = usb_tx_buffer.tail;
+  uint32_t contiguous = (head >= tail ? head : usb_tx_buffer.capacity) - tail;
+  uint16_t length = (uint16_t)MIN(contiguous, CDC_DATA_FS_IN_PACKET_SIZE);
+  if (length != 0U) {
+    memcpy(UserTxBufferFS, &usb_tx_buffer.buffer[tail], length);
+    if (CDC_Transmit_FS(UserTxBufferFS, length) == USBD_OK) {
+      usb_tx_buffer.tail = (tail + length) & (usb_tx_buffer.capacity - 1U);
+    }
+  }
+  __set_PRIMASK(primask);
+}
 /* USER CODE END PRIVATE_FUNCTIONS_IMPLEMENTATION */
 
 /**
