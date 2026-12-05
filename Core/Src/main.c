@@ -118,12 +118,12 @@ int main(void)
   MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
   CAN_FilterTypeDef filter = {0};
-
   filter.FilterBank = 0;
   filter.FilterMode = CAN_FILTERMODE_IDMASK;
   filter.FilterScale = CAN_FILTERSCALE_32BIT;
   filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
   filter.FilterActivation = CAN_FILTER_ENABLE;
+  
   // ID and mask fields remain zero: accept all CAN IDs.
   if (HAL_CAN_ConfigFilter(&hcan1, &filter) != HAL_OK) {
     report_tier1_fatal(ERROR_CAN_FILTER_CONFIG);

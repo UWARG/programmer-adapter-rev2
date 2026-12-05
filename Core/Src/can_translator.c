@@ -42,7 +42,6 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 	uint8_t raw_byte;
 
 	CANMessage_t can_mssg;
-	can_mssg.retries = 0;
 
 	while(CBpop_upto(cb, current_head, &raw_byte)) {
 

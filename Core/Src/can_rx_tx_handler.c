@@ -15,24 +15,22 @@ void CAN_SafeShutdown(void) {
 }
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
-  int pending = HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO0);
-  bool pushed = true;
-
-  for (int i = 0; i < pending; i++){
+  while (HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO0) > 0U) {
     CAN_RxHeaderTypeDef header;
     CANMessage_t message = {0};
     if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &header, message.payload) != HAL_OK) {
         report_warning(WARN_CAN_READ_FAILED);
+        continue;
     }
     message.is_extended = (header.IDE == CAN_ID_EXT);
     message.id = message.is_extended ? header.ExtId : header.StdId;
     message.dlc = header.DLC;
 
-    if (header.RTR == CAN_RTR_DATA)
-      pushed = CANQpush(&can_rx_queue, message);
-
-    if (!pushed) {
-        report_warning(WARN_CAN_RX_BUFFER_FULL);
+    /* Ignore RTR frames; host-driven data frames only */
+    if (header.RTR == CAN_RTR_DATA) {
+      if (!CANQpush(&can_rx_queue, message)) {
+          report_warning(WARN_CAN_RX_BUFFER_FULL);
+      }
     }
   }
 }

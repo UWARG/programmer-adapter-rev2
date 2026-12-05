@@ -19,7 +19,6 @@ typedef struct {
 	uint8_t dlc;
 	uint8_t payload[8];
 	bool is_extended;
-	uint8_t retries;
 }CANMessage_t;
 
 typedef struct {

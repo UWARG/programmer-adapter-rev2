@@ -149,11 +149,6 @@ void report_tier2_runtime(ErrorCode_t error_code) {
 
 void report_warning(WarningCode_t warning_code) {
     if (warning_code < WARNING_MAX_COUNT) {
-        uint32_t primask = __get_PRIMASK();
-        __disable_irq();
-        
         warning_counts[warning_code]++;
-        
-        __set_PRIMASK(primask);
     }
 }
