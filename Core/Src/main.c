@@ -155,7 +155,7 @@ int main(void)
       uint16_t frames_queued = 0U;
       if (SLCANToCAN(&usb_rx_buffer, &can_tx_queue, &frames_queued)) {
         for (uint16_t i = 0U; i < frames_queued; i++) {
-          if (!usb_tx_push(&usb_tx_buffer, "\r", 1U)) {
+          if (!usb_tx_push(&usb_tx_buffer, "\r\n", 2U)) {
             report_tier2_runtime(ERROR_USB_TX_BUFFER_FULL);
             break;
           }
@@ -291,7 +291,7 @@ static void MX_CAN1_Init(void)
 
   /* USER CODE END CAN1_Init 1 */
   hcan1.Instance = CAN1;
-  hcan1.Init.Prescaler = 5;
+  hcan1.Init.Prescaler = 1;
   hcan1.Init.Mode = CAN_MODE_NORMAL;
   hcan1.Init.SyncJumpWidth = CAN_SJW_1TQ;
   hcan1.Init.TimeSeg1 = CAN_BS1_13TQ;
