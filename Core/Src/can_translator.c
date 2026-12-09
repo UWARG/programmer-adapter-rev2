@@ -41,7 +41,7 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 
 	uint8_t raw_byte;
 
-	CANMessage_t can_mssg;
+	CANMessage_t can_mssg = {0};
 
 	while(CBpop_upto(cb, current_head, &raw_byte)) {
 
@@ -62,12 +62,6 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 				return false;
 			}
 
-			if (index < (1U + id_length + 1U)) {
-				index = 0;
-				report_tier2_runtime(ERROR_SLCAN_INVALID_CMD);
-				return false;
-			}
-
 			uint32_t id = 0;
 
 			uint8_t hex_digit;
@@ -82,6 +76,12 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 			}
 
 			can_mssg.id = id;
+
+			if (index < (1U + id_length + 1U)) {
+				index = 0;
+				(ERROR_SLCAN_INVALID_CMD);
+				return false;
+			}
 
 			uint8_t dlc_index = id_length + 1;
 
@@ -141,7 +141,7 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 			index = 0;
 
 		} else {
-			if (index < sizeof(line_buffer)) {
+			if (index < sizeof(line_buffer) - 1U) {
 				line_buffer[index++] = c;
 			} else {
 				index = 0;
@@ -156,7 +156,7 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 
 bool CANToSLCAN(CircularBuffer_t* cb, CANQueue_t* canq) {
     uint32_t current_head = canq->head;
-    CANMessage_t raw_can_mssg;
+    CANMessage_t raw_can_mssg = {0};
 
     while (CANQpop_upto(canq, current_head, &raw_can_mssg)) {
         char ascii_digit;
@@ -169,7 +169,7 @@ bool CANToSLCAN(CircularBuffer_t* cb, CANQueue_t* canq) {
 
         if (raw_can_mssg.is_extended) {
         	if (!CBpush(cb, 'T')) {
-				report_tier2_runtime(ERROR_USB_TX_BUFFER_FULL);
+				(ERROR_USB_TX_BUFFER_FULL);
         		return false;
         	}
             id_length = 8;
