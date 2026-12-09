@@ -13,7 +13,7 @@
 #include <can_queue.h>
 
 
-static const char hexToCharLUT[] = "0123456789ABCDE";
+static const char hexToCharLUT[] = "0123456789ABCDEF";
 
 
 bool charToHex(char c, uint8_t* out_val);
