@@ -1,40 +1,43 @@
 #include "error_reporter.h"
 
 static volatile uint32_t warning_counts[WARNING_MAX_COUNT] = {0};
+volatile ErrorCode_t pending_error = ERROR_NONE;
 
 const char* getErrorMessage(ErrorCode_t code) {
     switch (code) {
         // --- Tier 2: Runtime Error ---
         case ERROR_USB_TX_BUFFER_FULL:
-            return "\a[ERR: USB_TX_FULL]\r\n";
+            return "\a[ERR 1: USB_TX_FULL]\r\n";
         case ERROR_USB_RX_BUFFER_FULL:
-            return "\a[ERR: USB_RX_FULL]\r\n";
+            return "\a[ERR 2: USB_RX_FULL]\r\n";
         case ERROR_CAN_TX_BUFFER_FULL:
-            return "\a[ERR: CAN_TX_FULL]\r\n";
+            return "\a[ERR 3: CAN_TX_FULL]\r\n";
         case ERROR_CAN_TX_RETRIES_EXCEEDED:
-            return "\a[ERR: CAN_BUS_OFF]\r\n";
+            return "\a[ERR 4: CAN_TX_RETRIES_EXCEEDED]\r\n";
+        case ERROR_CAN_BUS_OFF:
+            return "\a[ERR 13: CAN_BUS_OFF]\r\n";
             
         // --- SLCAN Protocol Strings ---
         case ERROR_SLCAN_INVALID_CMD:
-            return "\a[ERR: SLCAN_BAD_CMD]\r\n";
+            return "\a[ERR 5: SLCAN_BAD_CMD]\r\n";
         case ERROR_SLCAN_INVALID_DLC:
-            return "\a[ERR: SLCAN_BAD_DLC]\r\n";
+            return "\a[ERR 6: SLCAN_BAD_DLC]\r\n";
         case ERROR_SLCAN_LINE_BUFFER_FULL:
-            return "\a[ERR: SLCAN_BUF_OVF]\r\n";
+            return "\a[ERR 7: SLCAN_BUF_OVF]\r\n";
         case ERROR_SLCAN_INVALID_HEX:
-            return "\a[ERR: SLCAN_BAD_HEX]\r\n";
+            return "\a[ERR 8: SLCAN_BAD_HEX]\r\n";
         case ERROR_SLCAN_ENCODE_FAILED:
-            return "\a[ERR: SLCAN_ENCODE_FAIL]\r\n";
+            return "\a[ERR 9: SLCAN_ENCODE_FAIL]\r\n";
 
         // --- Tier 1: Initialization Fatal Faults ---
         case ERROR_CAN_FILTER_CONFIG:
-            return "\a[FATAL: CAN_FILTER_FAIL]\r\n";
+            return "\a[FATAL 10: CAN_FILTER_FAIL]\r\n";
         case ERROR_CAN_START:
-            return "\a[FATAL: CAN_START_FAIL]\r\n";
+            return "\a[FATAL 11: CAN_START_FAIL]\r\n";
         case ERROR_CAN_RX_NOTIFICATION:
-            return "\a[FATAL: CAN_NOTIF_FAIL]\r\n";
+            return "\a[FATAL 12: CAN_NOTIF_FAIL]\r\n";
 
-        // Fallback for safety
+        // Fallback for safetyw
         default:
             return "\a[ERR: UNKNOWN]\r\n";
     }
@@ -151,4 +154,13 @@ void report_warning(WarningCode_t warning_code) {
     if (warning_code < WARNING_MAX_COUNT) {
         warning_counts[warning_code]++;
     }
+}
+
+void flag_error(ErrorCode_t e) {
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    if (pending_error == ERROR_NONE) {   // first error wins
+        pending_error = e;
+    }
+    __set_PRIMASK(primask);
 }

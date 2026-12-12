@@ -52,6 +52,8 @@ I2C_HandleTypeDef hi2c2;
 
 /* USER CODE BEGIN PV */
 volatile BridgeState_t current_bridge_state = BRIDGE_STATE_NORMAL;
+extern volatile ErrorCode_t pending_error;
+void flag_error(ErrorCode_t e);
 
 static uint8_t usb_rx_storage[512];
 CircularBuffer_t usb_rx_buffer;
@@ -144,6 +146,11 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    ErrorCode_t err = pending_error;
+    if (err != ERROR_NONE) {
+      report_tier2_runtime(err);
+      pending_error = ERROR_NONE;     // clear after the state has changed to WAITING_FOR_SYNC
+    }
     if (current_bridge_state == BRIDGE_STATE_WAITING_FOR_SYNC) {
       uint8_t rx_byte;
       if (CBpop(&usb_rx_buffer, &rx_byte)) {

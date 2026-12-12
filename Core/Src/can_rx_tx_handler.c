@@ -5,9 +5,12 @@
 #include "main.h"
 #include <string.h>
 
-#define CAN_TX_MAX_ATTEMPTS 2U
+#define CAN_TX_MAX_ATTEMPTS 3U
 
 extern CAN_HandleTypeDef hcan1;
+
+volatile uint32_t dbg_txrq;      // ++ right before SET_BIT(mailbox->TIR, CAN_TI0R_TXRQ)
+volatile uint32_t dbg_tx_fail;   // ++ inside the "if (cause != 0U)" branch
 
 void CAN_SafeShutdown(void) {
   HAL_CAN_Stop(&hcan1);
@@ -85,26 +88,27 @@ void can_tx_to_peripheral(void) {
   const uint32_t tx_errors = hal_errors &
                              (mailbox_errors[0] | mailbox_errors[1] | mailbox_errors[2]);
   CLEAR_BIT(hcan1.ErrorCode, tx_errors);
-  const bool tx_stopped = can_tx_error != ERROR_NONE;
+  const bool tx_stopped = pending_error != ERROR_NONE;
   for (unsigned i = 0; i < 3; ++i) {
     const uint32_t cause = tx_errors & mailbox_errors[i];
     if (cause != 0U) {
+      dbg_tx_fail++;
       const uint32_t arbitration_lost = HAL_CAN_ERROR_TX_ALST0 | HAL_CAN_ERROR_TX_ALST1 |
                                         HAL_CAN_ERROR_TX_ALST2;
       const WarningCode_t warning = (cause & arbitration_lost) ? WARN_CAN_ARBITRATION_LOST : WARN_CAN_TX_FAILED;
       report_warning(warning);
       if (!tx_stopped && attempts[i] >= CAN_TX_MAX_ATTEMPTS) {
-        can_tx_error = ERROR_CAN_TX_RETRIES_EXCEEDED;
+        flag_error(ERROR_CAN_TX_RETRIES_EXCEEDED);
       }
     }
   }
   if (tx_stopped) {
     return;
   }
-  if (esr & CAN_ESR_BOFF) {
-    can_tx_error = ERROR_CAN_BUS_OFF;
+  if (esr & CAN_ESR_BOFF && current_bridge_state != BRIDGE_STATE_WAITING_FOR_SYNC) {
+    flag_error(ERROR_CAN_BUS_OFF);
   }
-  if (can_tx_error != ERROR_NONE || current_bridge_state == BRIDGE_STATE_WAITING_FOR_SYNC) {
+  if (pending_error != ERROR_NONE || current_bridge_state == BRIDGE_STATE_WAITING_FOR_SYNC) {
     const uint32_t all_mailboxes = CAN_TX_MAILBOX0 | CAN_TX_MAILBOX1 | CAN_TX_MAILBOX2;
     if (HAL_CAN_IsTxMessagePending(&hcan1, all_mailboxes)) {
       HAL_CAN_AbortTxRequest(&hcan1, all_mailboxes);
@@ -140,6 +144,7 @@ void can_tx_to_peripheral(void) {
     }
     // A retry uses the identifier, DLC and payload still in this mailbox.
     ++attempts[i];
+    dbg_txrq++;
     SET_BIT(mailbox->TIR, CAN_TI0R_TXRQ);
   }
 }

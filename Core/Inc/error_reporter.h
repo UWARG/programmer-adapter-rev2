@@ -21,6 +21,8 @@ typedef enum {
     BRIDGE_STATE_WAITING_FOR_SYNC
 } BridgeState_t;
 
+extern volatile ErrorCode_t pending_error;
+
 extern void CAN_SafeShutdown(void);
 
 extern USBD_HandleTypeDef hUsbDeviceFS;
@@ -42,5 +44,7 @@ void report_tier1_fatal(ErrorCode_t error_code);
 void report_tier2_runtime(ErrorCode_t error_code);
 
 void report_warning(WarningCode_t warning_code);
+
+void flag_error(ErrorCode_t e);
 
 #endif /* INC_ERROR_REPORTER_H_ */

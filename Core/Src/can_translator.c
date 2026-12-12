@@ -79,7 +79,7 @@ bool SLCANToCAN(CircularBuffer_t* cb, CANQueue_t* canq, uint16_t* frames_queued)
 
 			if (index < (1U + id_length + 1U)) {
 				index = 0;
-				(ERROR_SLCAN_INVALID_CMD);
+				report_tier2_runtime(ERROR_SLCAN_INVALID_CMD);
 				return false;
 			}
 
@@ -169,7 +169,7 @@ bool CANToSLCAN(CircularBuffer_t* cb, CANQueue_t* canq) {
 
         if (raw_can_mssg.is_extended) {
         	if (!CBpush(cb, 'T')) {
-				(ERROR_USB_TX_BUFFER_FULL);
+				report_tier2_runtime(ERROR_USB_TX_BUFFER_FULL);
         		return false;
         	}
             id_length = 8;
