@@ -9,9 +9,6 @@
 
 extern CAN_HandleTypeDef hcan1;
 
-volatile uint32_t dbg_txrq;      // ++ right before SET_BIT(mailbox->TIR, CAN_TI0R_TXRQ)
-volatile uint32_t dbg_tx_fail;   // ++ inside the "if (cause != 0U)" branch
-
 void CAN_SafeShutdown(void) {
   HAL_CAN_Stop(&hcan1);
   HAL_CAN_DeInit(&hcan1);
@@ -92,7 +89,6 @@ void can_tx_to_peripheral(void) {
   for (unsigned i = 0; i < 3; ++i) {
     const uint32_t cause = tx_errors & mailbox_errors[i];
     if (cause != 0U) {
-      dbg_tx_fail++;
       const uint32_t arbitration_lost = HAL_CAN_ERROR_TX_ALST0 | HAL_CAN_ERROR_TX_ALST1 |
                                         HAL_CAN_ERROR_TX_ALST2;
       const WarningCode_t warning = (cause & arbitration_lost) ? WARN_CAN_ARBITRATION_LOST : WARN_CAN_TX_FAILED;
@@ -144,7 +140,6 @@ void can_tx_to_peripheral(void) {
     }
     // A retry uses the identifier, DLC and payload still in this mailbox.
     ++attempts[i];
-    dbg_txrq++;
     SET_BIT(mailbox->TIR, CAN_TI0R_TXRQ);
   }
 }
